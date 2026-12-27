@@ -1,69 +1,106 @@
-import Image from "next/image";
+export const instant = false;
+import Link from "next/link";
+import { BookOpen, ArrowRight, GraduationCap } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { SITE_CONFIG } from "@/lib/config";
 
-export default function Home() {
+
+export default async function HomePage() {
+  const supabase = await createClient();
+
+  const [{ data: boards, error: boardsError }, { data: classes, error: classesError }] =
+    await Promise.all([
+      supabase
+        .from("boards")
+        .select("id, name, slug")
+        .order("display_order", { ascending: true }),
+      supabase
+        .from("classes")
+        .select("id, name, slug, grade_number")
+        .order("grade_number", { ascending: true }),
+    ]);
+
+  const activeBoard = boards?.[0] ?? {
+    name: "CBSE",
+    slug: SITE_CONFIG.defaultBoardSlug,
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+          <Link href="/" className="flex items-center gap-2 text-xl font-bold text-indigo-600">
+            <GraduationCap className="h-7 w-7" />
+            <span>{SITE_CONFIG.name}</span>
+          </Link>
+
+          <Link
+            href="/admin"
+            className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            Admin
+          </Link>
         </div>
-      </main>
-    </div>
+      </header>
+
+      <section className="mx-auto max-w-6xl px-4 py-14 text-center">
+        <span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-indigo-700">
+          {boards && boards.length > 1
+            ? boards.map((b) => b.name).join(" • ")
+            : `${activeBoard.name} Board`}
+        </span>
+
+        <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
+          Learn smarter with {SITE_CONFIG.name}
+        </h1>
+        <p className="mx-auto mt-4 max-w-2xl text-lg text-slate-600">
+          {SITE_CONFIG.tagline}
+        </p>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-20">
+        <div className="mb-6 flex items-center gap-2">
+          <BookOpen className="h-5 w-5 text-indigo-600" />
+          <h2 className="text-xl font-bold text-slate-900">Choose Your Class</h2>
+        </div>
+
+        {boardsError || classesError ? (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            Supabase Error: {boardsError?.message || classesError?.message}
+            make sure the SQL schema has been run.
+          </div>
+        ) : !classes || classes.length === 0 ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">
+            No active classes found. Toggle <code>is_active</code> to <code>true</code> in your
+            Supabase <code>classes</code> table.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {classes.map((cls) => (
+              <Link
+                key={cls.id}
+                href={`/${activeBoard.slug}/${cls.slug}`}
+                className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md"
+              >
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+                    {activeBoard.name}
+                  </span>
+                  <h3 className="mt-1 text-2xl font-bold text-slate-900">{cls.name}</h3>
+                  <p className="mt-2 text-sm text-slate-500">
+                    Physics, Chemistry, Maths, Biology, Sanskrit & more
+                  </p>
+                </div>
+
+                <div className="mt-6 flex items-center gap-1 text-sm font-semibold text-indigo-600">
+                  <span>View Subjects</span>
+                  <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
   );
 }
